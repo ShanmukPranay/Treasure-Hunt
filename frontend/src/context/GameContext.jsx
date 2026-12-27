@@ -102,7 +102,7 @@ export function GameProvider({ children }) {
     setSession({ role: "player", roomCode: room.code, userId: user.id, userName: name, team, myRole: assignedRole });
 
     const { clues } = await supabaseService.loadCluesForRoom(room.id);
-    if (clues) setGame((g) => ({ ...g, clues }));
+    if (clues) setGame((g) => ({ ...g, clues, currentClueIndex: g.currentClueIndex }));
 
     supabaseService.subscribeToRoom(room.id, {
       onRoomChange: (payload) => {
@@ -110,6 +110,10 @@ export function GameProvider({ children }) {
         if (newRoom.status === "finished") {
           setGame((g) => ({ ...g, status: "finished", winnerTeam: newRoom.winner_team }));
         }
+      },
+      onCluesChange: async () => {
+        const { clues } = await supabaseService.loadCluesForRoom(room.id);
+        if (clues) setGame((g) => ({ ...g, clues }));
       }
     });
 
@@ -120,7 +124,12 @@ export function GameProvider({ children }) {
     if (!game.roomId) return;
     const { clue: saved, error } = await supabaseService.addClueToRoom(game.roomId, clue, game.clues.length);
     if (error) return { error };
-    setGame((g) => ({ ...g, clues: [...g.clues, saved] }));
+    setGame((g) => {
+      const newClues = [...g.clues, saved];
+      // if we were waiting past the last clue, resume at the new one
+      const newIndex = Math.min(g.currentClueIndex, newClues.length - 1);
+      return { ...g, clues: newClues, currentClueIndex: newIndex };
+    });
     return { clue: saved };
   }
 
@@ -164,12 +173,10 @@ export function GameProvider({ children }) {
 
   function advanceClue() {
     setGame((g) => {
-      if (g.currentClueIndex >= g.clues.length - 1) {
-        return { ...g, currentClueIndex: g.clues.length };
-      }
+      const nextIndex = g.currentClueIndex + 1;
       return {
         ...g,
-        currentClueIndex: g.currentClueIndex + 1,
+        currentClueIndex: nextIndex,
         activeTeamIndex: (g.activeTeamIndex + 1) % g.teams.length,
         hintUsed: false,
         timerSeconds: 0

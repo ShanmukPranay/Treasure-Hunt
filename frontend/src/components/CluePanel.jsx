@@ -8,7 +8,8 @@ export default function CluePanel() {
 
   const activeTeam = game.teams[game.activeTeamIndex % game.teams.length];
   const currentClue = game.clues[game.currentClueIndex];
-  const finished = game.currentClueIndex >= game.clues.length;
+  const noClues = game.clues.length === 0;
+  const waitingMoreClues = !currentClue && game.clues.length > 0 && game.currentClueIndex >= game.clues.length;
 
   function showFeedback(msg, type = "info") {
     setFeedback({ msg, type });
@@ -47,7 +48,9 @@ export default function CluePanel() {
       <div className="clue-card">
         <div className="clue-team">Active: {activeTeam?.name || "—"}</div>
         <p className="clue-text">
-          {finished ? "🏆 TREASURE FOUND! 🏆" : currentClue?.question}
+          {noClues && "⏳ Waiting for host to add clues..."}
+          {waitingMoreClues && "⏳ Waiting for host to add the next clue..."}
+          {currentClue && currentClue.question}
         </p>
         <div className="clue-meta">
           <span>⏱ {mm}:{ss}</span>
@@ -55,7 +58,7 @@ export default function CluePanel() {
         </div>
       </div>
 
-      {!finished && (
+      {currentClue && (
         <>
           <div className="answer-row">
             <input
