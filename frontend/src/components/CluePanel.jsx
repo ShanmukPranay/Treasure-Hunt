@@ -48,7 +48,9 @@ export default function CluePanel() {
       <div className="clue-card">
         <div className="clue-team">Active: {activeTeam?.name || "—"}</div>
         <p className="clue-text">
-          {noClues && "⏳ Waiting for host to add clues..."}
+          {noClues && (game.isHost
+            ? "👇 Add your first clue in the Host Controls panel on the right!"
+            : "⏳ Waiting for host to add the first clue...")}
           {waitingMoreClues && "⏳ Waiting for host to add the next clue..."}
           {currentClue && currentClue.question}
         </p>

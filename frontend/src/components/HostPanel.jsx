@@ -6,24 +6,29 @@ export default function HostPanel() {
   const currentClue = game.clues[game.currentClueIndex] || { question: "", answer: "", hint: "" };
   const [edit, setEdit] = useState(currentClue);
   const [newClue, setNewClue] = useState({ question: "", answer: "", hint: "" });
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => { setEdit(currentClue); }, [game.currentClueIndex, game.clues]);
 
   if (!game.isHost) return null;
 
+  async function handleAdd() {
+    if (!newClue.question.trim() || !newClue.answer.trim()) return alert("Question and answer required");
+    setAdding(true);
+    await addClue(newClue);
+    setNewClue({ question: "", answer: "", hint: "" });
+    setAdding(false);
+  }
+
   async function handleSave() {
+    if (!currentClue?.id) return alert("No clue selected to edit. Add a clue first.");
     if (!edit.question.trim() || !edit.answer.trim()) return alert("Question and answer required");
     await saveClue(game.currentClueIndex, edit);
     alert("Clue saved!");
   }
 
-  async function handleAdd() {
-    if (!newClue.question.trim() || !newClue.answer.trim()) return alert("Question and answer required");
-    await addClue(newClue);
-    setNewClue({ question: "", answer: "", hint: "" });
-  }
-
   async function handleDelete() {
+    if (!currentClue?.id) return;
     if (!confirm("Delete this clue?")) return;
     await deleteClue(game.currentClueIndex);
   }
@@ -40,40 +45,44 @@ export default function HostPanel() {
     <aside className="panel host-panel visible">
       <div className="panel-head"><h3>⚙️ Host Controls</h3></div>
 
-      <div className="host-section">
-        <h4>Edit Current Clue</h4>
+      <div className="host-section" style={{ borderColor: "var(--gold)" }}>
+        <h4>➕ Add New Clue (unlimited)</h4>
         <label className="field"><span>Question</span>
-          <textarea value={edit.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
+          <textarea value={newClue.question} onChange={(e) => setNewClue({ ...newClue, question: e.target.value })} placeholder="Enter riddle or question..." />
         </label>
         <label className="field"><span>Answer</span>
-          <input value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} />
+          <input value={newClue.answer} onChange={(e) => setNewClue({ ...newClue, answer: e.target.value })} placeholder="Correct answer" />
         </label>
-        <label className="field"><span>Hint</span>
-          <input value={edit.hint || ""} onChange={(e) => setEdit({ ...edit, hint: e.target.value })} />
+        <label className="field"><span>Hint (optional)</span>
+          <input value={newClue.hint} onChange={(e) => setNewClue({ ...newClue, hint: e.target.value })} placeholder="Optional hint" />
         </label>
-        <div className="host-btn-row">
-          <button className="btn btn-primary btn-sm" onClick={handleSave}>💾 Save Clue</button>
-          <button className="btn btn-ghost btn-sm" onClick={handleDelete}>🗑 Delete</button>
-        </div>
-      </div>
-
-      <div className="host-section">
-        <h4>Add New Clue (unlimited)</h4>
-        <label className="field"><span>Question</span>
-          <textarea value={newClue.question} onChange={(e) => setNewClue({ ...newClue, question: e.target.value })} />
-        </label>
-        <label className="field"><span>Answer</span>
-          <input value={newClue.answer} onChange={(e) => setNewClue({ ...newClue, answer: e.target.value })} />
-        </label>
-        <label className="field"><span>Hint</span>
-          <input value={newClue.hint} onChange={(e) => setNewClue({ ...newClue, hint: e.target.value })} />
-        </label>
-        <button className="btn btn-primary btn-sm" onClick={handleAdd}>➕ Add Clue</button>
+        <button className="btn btn-primary btn-sm" onClick={handleAdd} disabled={adding}>
+          {adding ? "Adding..." : "➕ Add Clue"}
+        </button>
         <p className="muted">Total clues: {game.clues.length}</p>
       </div>
 
+      {currentClue?.id && (
+        <div className="host-section">
+          <h4>✏️ Edit Current Clue</h4>
+          <label className="field"><span>Question</span>
+            <textarea value={edit.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
+          </label>
+          <label className="field"><span>Answer</span>
+            <input value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} />
+          </label>
+          <label className="field"><span>Hint</span>
+            <input value={edit.hint || ""} onChange={(e) => setEdit({ ...edit, hint: e.target.value })} />
+          </label>
+          <div className="host-btn-row">
+            <button className="btn btn-primary btn-sm" onClick={handleSave}>💾 Save Clue</button>
+            <button className="btn btn-ghost btn-sm" onClick={handleDelete}>🗑 Delete</button>
+          </div>
+        </div>
+      )}
+
       <div className="host-section">
-        <h4>Game Controls</h4>
+        <h4>🎮 Game Controls</h4>
         <div className="host-btn-row">
           <button className="btn btn-ghost btn-sm" onClick={resetGame}>🔄 Reset</button>
           <button className="btn btn-primary btn-sm" onClick={handleEndGame}>🏁 End Game</button>
