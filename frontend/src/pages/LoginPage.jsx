@@ -9,17 +9,20 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   async function handleLogin() {
-    if (!email.trim() || !password.trim()) return alert("Fill email & password");
+    if (!email.trim() || !password.trim()) {
+      if (window.showToast) window.showToast("Fill email & password", "error");
+      else alert("Fill email & password");
+      return;
+    }
     setLoading(true);
-
-    // Clear any old session before signing in as new user
     localStorage.removeItem("th_session");
-
     const { error } = await supabaseService.signIn(email, password);
     setLoading(false);
-    if (error) return alert("Error: " + (error.message || error));
-
-    // Force a full reload so GameContext re-initializes from scratch
+    if (error) {
+      if (window.showToast) window.showToast(error.message || "Login failed", "error");
+      else alert("Error: " + (error.message || error));
+      return;
+    }
     window.location.href = "/lobby";
   }
 

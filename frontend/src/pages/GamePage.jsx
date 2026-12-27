@@ -15,22 +15,32 @@ export default function GamePage() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      const u = await supabaseService.getCurrentUser();
+      // Wait up to 1.5s for supabase to restore session from localStorage
+      let u = await supabaseService.getCurrentUser();
+      if (!u) {
+        await new Promise((r) => setTimeout(r, 600));
+        u = await supabaseService.getCurrentUser();
+      }
+      if (cancelled) return;
       if (!u) { navigate("/login"); return; }
       setUser(u);
       setChecking(false);
     })();
+    return () => { cancelled = true; };
   }, [navigate]);
 
-  if (checking || loading) return <div className="screen active" style={{padding:40}}>Loading...</div>;
+  if (checking || loading) {
+    return <div className="screen active" style={{ padding: 40 }}>Loading...</div>;
+  }
   if (!user) return null;
 
-  // If no active room after rehydrate → send back to lobby
   if (!game.roomId) {
     return (
-      <div className="screen active" style={{padding:40}}>
-        <p>No active room. <button className="btn btn-primary btn-sm" onClick={() => navigate("/lobby")}>Go to Lobby</button></p>
+      <div className="screen active" style={{ padding: 40, textAlign: "center" }}>
+        <h2 style={{ marginBottom: 16 }}>No active room</h2>
+        <button className="btn btn-primary" onClick={() => navigate("/lobby")}>Go to Lobby</button>
       </div>
     );
   }

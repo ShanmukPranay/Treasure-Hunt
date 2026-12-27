@@ -10,17 +10,19 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   async function handleRegister() {
-    if (!name.trim() || !email.trim() || !password.trim()) return alert("Please fill all fields");
-    if (password.length < 6) return alert("Password must be at least 6 characters");
+    const toast = (m, t = "info") => window.showToast ? window.showToast(m, t) : alert(m);
+
+    if (!name.trim() || !email.trim() || !password.trim()) return toast("Please fill all fields", "error");
+    if (password.length < 6) return toast("Password must be at least 6 characters", "error");
 
     setLoading(true);
     localStorage.removeItem("th_session");
     const { error } = await supabaseService.signUp(name, email, password);
     setLoading(false);
 
-    if (error) return alert("Error: " + (error.message || error));
-    alert("✅ Account created! Please sign in.");
-    navigate("/login");
+    if (error) return toast(error.message || "Sign up failed", "error");
+    toast("Account created! Please sign in.", "success");
+    setTimeout(() => navigate("/login"), 1200);
   }
 
   return (
