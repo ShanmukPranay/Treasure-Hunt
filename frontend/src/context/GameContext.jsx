@@ -6,10 +6,8 @@ import { assignRandomRole } from "../lib/supabaseClient";
 const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
-  const [session, setSession] = useState(() => {
-    const saved = localStorage.getItem("th_session");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const [game, setGame] = useState({
     teams: [
@@ -32,17 +30,14 @@ export function GameProvider({ children }) {
     scores: {}
   });
 
-  const [loading, setLoading] = useState(true);
   const timerRef = useRef(null);
   const subscribedRef = useRef(null);
 
-  // Save session to localStorage
   useEffect(() => {
     if (session) localStorage.setItem("th_session", JSON.stringify(session));
     else localStorage.removeItem("th_session");
   }, [session]);
 
-  // Timer
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
@@ -54,21 +49,32 @@ export function GameProvider({ children }) {
     return () => clearInterval(timerRef.current);
   }, []);
 
-  // ============ REHYDRATE ON RELOAD ============
+  // Rehydrate only if session belongs to current auth user
   useEffect(() => {
     (async () => {
-      if (!session?.roomCode) {
+      const currentUser = await supabaseService.getCurrentUser();
+      if (!currentUser) {
+        localStorage.removeItem("th_session");
         setLoading(false);
         return;
       }
 
-      const { room, players, clues, error } = await supabaseService.loadRoomByCode(session.roomCode);
+      const saved = JSON.parse(localStorage.getItem("th_session") || "null");
+      if (!saved?.roomCode) { setLoading(false); return; }
+
+      if (saved.userId !== currentUser.id) {
+        localStorage.removeItem("th_session");
+        setLoading(false);
+        return;
+      }
+
+      const { room, players, clues, error } = await supabaseService.loadRoomByCode(saved.roomCode);
       if (error || !room) {
+        localStorage.removeItem("th_session");
         setLoading(false);
         return;
       }
 
-      // Rebuild teams with players from DB
       const teams = [
         { name: "Red", color: "#e63946", players: [] },
         { name: "Blue", color: "#3a86ff", players: [] }
@@ -78,24 +84,24 @@ export function GameProvider({ children }) {
         if (team) team.players.push({ id: p.id, name: p.name, role: p.role, score: p.score || 0 });
       });
 
-      const me = players.find((p) => p.user_id === session.userId);
+      const me = players.find((p) => p.user_id === saved.userId);
 
       setGame((g) => ({
         ...g,
-        isHost: room.host_id === session.userId,
+        isHost: room.host_id === saved.userId,
         roomId: room.id,
         roomCode: room.code,
-        userId: session.userId,
-        userName: session.userName || me?.name || "",
-        myRole: me?.role || session.myRole || null,
+        userId: saved.userId,
+        userName: saved.userName || me?.name || "",
+        myRole: me?.role || saved.myRole || null,
         status: room.status || "waiting",
         winnerTeam: room.winner_team || null,
         teams,
         clues: clues || []
       }));
 
-      // Realtime subscription
-      if (subscribedRef.current) subscribedRef.current.unsubscribe?.();
+      setSession(saved);
+
       subscribedRef.current = supabaseService.subscribeToRoom(room.id, {
         onRoomChange: (payload) => {
           const newRoom = payload.new;
@@ -106,40 +112,19 @@ export function GameProvider({ children }) {
         onCluesChange: async () => {
           const { clues: fresh } = await supabaseService.loadCluesForRoom(room.id);
           if (fresh) setGame((g) => ({ ...g, clues: fresh }));
-        },
-        onPlayersChange: async () => {
-          const { players: fresh } = await supabaseService.loadRoomByCode(room.code);
-          const newTeams = [
-            { name: "Red", color: "#e63946", players: [] },
-            { name: "Blue", color: "#3a86ff", players: [] }
-          ];
-          (fresh || []).forEach((p) => {
-            const team = newTeams.find((t) => t.name === p.team);
-            if (team) team.players.push({ id: p.id, name: p.name, role: p.role, score: p.score || 0 });
-          });
-          setGame((g) => ({ ...g, teams: newTeams }));
         }
       });
 
       setLoading(false);
     })();
-  }, []); // run once on mount
+  }, []);
 
-  // ============ HOST ROOM ============
   async function hostRoom(hostName, hostEmail) {
     const { room, user, error } = await supabaseService.createRoom(hostName, hostEmail);
     if (error) return { error };
-
     const myRole = assignRandomRole([]);
 
-    // Insert host as a player in DB too
-    const { data: hostPlayer, error: pErr } = await supabaseService.joinRoom(
-      room.code, hostName, "Red", myRole
-    );
-    if (pErr) {
-      // not fatal — host can still play from local state
-      console.warn("Host player DB insert failed:", pErr);
-    }
+    const { data: hostPlayer } = await supabaseService.joinRoom(room.code, hostName, "Red", myRole);
 
     setGame((g) => ({
       ...g,
@@ -161,7 +146,6 @@ export function GameProvider({ children }) {
     return { room };
   }
 
-  // ============ JOIN ROOM ============
   async function joinExistingRoom(code, name, team) {
     const teamObj = game.teams.find((t) => t.name === team);
     const existing = teamObj ? teamObj.players : [];

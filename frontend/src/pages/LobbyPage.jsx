@@ -11,7 +11,7 @@ export default function LobbyPage() {
   const [team, setTeam] = useState("Red");
   const [loading, setLoading] = useState(false);
 
-  const { hostRoom, joinExistingRoom, game } = useGame();
+  const { hostRoom, joinExistingRoom, game, session } = useGame();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,10 +23,13 @@ export default function LobbyPage() {
     })();
   }, [navigate]);
 
-  // If a room is already active (e.g. from reload), jump back to game
+  // Only redirect to /game if THIS user has an active room session
   useEffect(() => {
-    if (!checking && game.roomId) navigate("/game");
-  }, [checking, game.roomId, navigate]);
+    if (checking) return;
+    if (session?.roomCode && session?.userId === user?.id && game.roomId) {
+      navigate("/game");
+    }
+  }, [checking, session, game.roomId, user, navigate]);
 
   async function handleCreate() {
     setLoading(true);

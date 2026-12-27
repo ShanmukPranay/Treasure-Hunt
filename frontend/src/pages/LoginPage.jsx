@@ -11,10 +11,16 @@ export default function LoginPage() {
   async function handleLogin() {
     if (!email.trim() || !password.trim()) return alert("Fill email & password");
     setLoading(true);
+
+    // Clear any old session before signing in as new user
+    localStorage.removeItem("th_session");
+
     const { error } = await supabaseService.signIn(email, password);
     setLoading(false);
     if (error) return alert("Error: " + (error.message || error));
-    navigate("/lobby");
+
+    // Force a full reload so GameContext re-initializes from scratch
+    window.location.href = "/lobby";
   }
 
   return (

@@ -10,12 +10,11 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   async function handleRegister() {
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      return alert("Please fill all fields");
-    }
+    if (!name.trim() || !email.trim() || !password.trim()) return alert("Please fill all fields");
     if (password.length < 6) return alert("Password must be at least 6 characters");
 
     setLoading(true);
+    localStorage.removeItem("th_session");
     const { error } = await supabaseService.signUp(name, email, password);
     setLoading(false);
 
