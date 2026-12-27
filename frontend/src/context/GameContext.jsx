@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { GAME_CONFIG } from "../lib/config";
 import * as supabaseService from "../lib/supabaseClient";
+import { assignRandomRole } from "../lib/supabaseClient";
 
 const GameContext = createContext(null);
 
@@ -24,18 +25,17 @@ export function GameProvider({ children }) {
     roomId: null,
     roomCode: null,
     userId: null,
-    userName: null
+    userName: null,
+    myRole: null
   });
 
   const timerRef = useRef(null);
 
-  // Persist session
   useEffect(() => {
     if (session) localStorage.setItem("th_session", JSON.stringify(session));
     else localStorage.removeItem("th_session");
   }, [session]);
 
-  // Timer
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
@@ -44,41 +44,80 @@ export function GameProvider({ children }) {
     return () => clearInterval(timerRef.current);
   }, []);
 
+  // ---------- HOST ROOM ----------
   async function hostRoom(hostName, hostEmail) {
     const { room, user, error } = await supabaseService.createRoom(hostName, hostEmail);
     if (error) return { error };
+
+    const myRole = assignRandomRole([]); // host first player in Red
+
     setGame((g) => ({
       ...g,
       isHost: true,
       roomId: room.id,
       roomCode: room.code,
       userId: user.id,
-      userName: hostName
+      userName: hostName,
+      myRole,
+      teams: g.teams.map((t) =>
+        t.name === "Red"
+          ? { ...t, players: [...t.players, { name: hostName, role: myRole, isHost: true }] }
+          : t
+      )
     }));
-    setSession({ role: "host", roomCode: room.code, userId: user.id, userName: hostName });
+
+    setSession({
+      role: "host",
+      roomCode: room.code,
+      userId: user.id,
+      userName: hostName,
+      myRole
+    });
+
     return { room };
   }
 
-  async function joinExistingRoom(code, name, team, role) {
-    const { room, player, user, error } = await supabaseService.joinRoom(code, name, team, role);
+  // ---------- JOIN ROOM ----------
+  async function joinExistingRoom(code, name, team) {
+    // 1. Compute random role from current team players BEFORE calling Supabase
+    const teamObj = game.teams.find((t) => t.name === team);
+    const existing = teamObj ? teamObj.players : [];
+    const assignedRole = assignRandomRole(existing);
+
+    // 2. Insert player with the real role
+    const { room, user, error } = await supabaseService.joinRoom(
+      code,
+      name,
+      team,
+      assignedRole
+    );
     if (error) return { error };
+
+    // 3. Update local teams + session
     setGame((g) => ({
       ...g,
       isHost: false,
       roomId: room.id,
       roomCode: room.code,
       userId: user.id,
-      userName: name
-    }));
-    setGame((g) => {
-      const updated = g.teams.map((t) =>
+      userName: name,
+      myRole: assignedRole,
+      teams: g.teams.map((t) =>
         t.name === team
-          ? { ...t, players: [...t.players, { name, role }] }
+          ? { ...t, players: [...t.players, { name, role: assignedRole }] }
           : t
-      );
-      return { ...g, teams: updated };
+      )
+    }));
+
+    setSession({
+      role: "player",
+      roomCode: room.code,
+      userId: user.id,
+      userName: name,
+      team,
+      myRole: assignedRole
     });
-    setSession({ role: "player", roomCode: room.code, userId: user.id, userName: name, team, role });
+
     return { room };
   }
 
