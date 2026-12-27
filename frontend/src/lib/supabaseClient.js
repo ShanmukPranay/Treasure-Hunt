@@ -9,8 +9,7 @@ export async function signUp(name, email, password) {
   if (error) return { error };
   const user = data.user;
   if (!user) return { error: "Sign up failed" };
-  const { error: profileErr } = await supabase.from("users").upsert({ id: user.id, name, email });
-  if (profileErr) return { error: profileErr };
+  await supabase.from("users").upsert({ id: user.id, name, email });
   return { user: { ...user, name } };
 }
 
@@ -61,14 +60,19 @@ export async function joinRoom(roomCode, playerName, team, role) {
   return { room, player, user };
 }
 
+export async function loadRoomByCode(code) {
+  const { data: room, error } = await supabase.from("rooms").select("*").eq("code", code.toUpperCase()).single();
+  if (error || !room) return { error: "Room not found" };
+  const { data: players } = await supabase.from("players").select("*").eq("room_id", room.id).order("joined_at");
+  const { data: clues } = await supabase.from("clues").select("*").eq("room_id", room.id).order("order");
+  return { room, players: players || [], clues: clues || [] };
+}
+
 // ============ CLUES ============
 export async function addClueToRoom(roomId, clue, existingCount) {
   const { data, error } = await supabase.from("clues").insert({
-    room_id: roomId,
-    question: clue.question,
-    answer: clue.answer,
-    hint: clue.hint || null,
-    "order": existingCount
+    room_id: roomId, question: clue.question, answer: clue.answer,
+    hint: clue.hint || null, "order": existingCount
   }).select().single();
   if (error) return { error };
   return { clue: data };
@@ -76,9 +80,7 @@ export async function addClueToRoom(roomId, clue, existingCount) {
 
 export async function updateClueInRoom(clueId, clue) {
   const { data, error } = await supabase.from("clues").update({
-    question: clue.question,
-    answer: clue.answer,
-    hint: clue.hint || null
+    question: clue.question, answer: clue.answer, hint: clue.hint || null
   }).eq("id", clueId).select().single();
   if (error) return { error };
   return { clue: data };
@@ -99,32 +101,18 @@ export async function loadCluesForRoom(roomId) {
 
 // ============ END GAME / WINNER ============
 export async function endRoom(roomId, winnerTeam) {
-  const { data, error } = await supabase
-    .from("rooms")
-    .update({
-      status: "finished",
-      winner_team: winnerTeam || null,
-      ended_at: new Date().toISOString()
-    })
-    .eq("id", roomId)
-    .select()
-    .single();
+  const { data, error } = await supabase.from("rooms").update({
+    status: "finished", winner_team: winnerTeam || null, ended_at: new Date().toISOString()
+  }).eq("id", roomId).select().single();
   if (error) return { error };
   return { room: data };
 }
 
 export async function incrementPlayerScore(playerId) {
-  const { data: existing } = await supabase
-    .from("players").select("score").eq("id", playerId).single();
+  const { data: existing } = await supabase.from("players").select("score").eq("id", playerId).single();
   if (!existing) return { error: "Player not found" };
-
-  const { data, error } = await supabase
-    .from("players")
-    .update({ score: (existing.score || 0) + 1 })
-    .eq("id", playerId)
-    .select()
-    .single();
-
+  const { data, error } = await supabase.from("players")
+    .update({ score: (existing.score || 0) + 1 }).eq("id", playerId).select().single();
   if (error) return { error };
   return { player: data };
 }
@@ -135,12 +123,8 @@ export async function resetRoomScores(roomId) {
 }
 
 export async function resetRoomStatus(roomId) {
-  const { data, error } = await supabase
-    .from("rooms")
-    .update({ status: "playing", winner_team: null, ended_at: null })
-    .eq("id", roomId)
-    .select()
-    .single();
+  const { data, error } = await supabase.from("rooms")
+    .update({ status: "playing", winner_team: null, ended_at: null }).eq("id", roomId).select().single();
   if (error) return { error };
   return { room: data };
 }
@@ -148,14 +132,11 @@ export async function resetRoomStatus(roomId) {
 export function subscribeToRoom(roomId, callbacks) {
   return supabase
     .channel("room-" + roomId)
-    .on("postgres_changes",
-      { event: "*", schema: "public", table: "players", filter: `room_id=eq.${roomId}` },
+    .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `room_id=eq.${roomId}` },
       (p) => callbacks.onPlayersChange?.(p))
-    .on("postgres_changes",
-      { event: "*", schema: "public", table: "clues", filter: `room_id=eq.${roomId}` },
+    .on("postgres_changes", { event: "*", schema: "public", table: "clues", filter: `room_id=eq.${roomId}` },
       (p) => callbacks.onCluesChange?.(p))
-    .on("postgres_changes",
-      { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
+    .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
       (p) => callbacks.onRoomChange?.(p))
     .subscribe();
 }

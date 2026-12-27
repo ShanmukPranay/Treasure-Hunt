@@ -11,20 +11,22 @@ export default function LobbyPage() {
   const [team, setTeam] = useState("Red");
   const [loading, setLoading] = useState(false);
 
-  const { hostRoom, joinExistingRoom } = useGame();
+  const { hostRoom, joinExistingRoom, game } = useGame();
   const navigate = useNavigate();
 
   useEffect(() => {
     (async () => {
       const u = await supabaseService.getCurrentUser();
-      if (!u) {
-        navigate("/login");
-        return;
-      }
+      if (!u) { navigate("/login"); return; }
       setUser(u);
       setChecking(false);
     })();
   }, [navigate]);
+
+  // If a room is already active (e.g. from reload), jump back to game
+  useEffect(() => {
+    if (!checking && game.roomId) navigate("/game");
+  }, [checking, game.roomId, navigate]);
 
   async function handleCreate() {
     setLoading(true);
@@ -43,7 +45,7 @@ export default function LobbyPage() {
     navigate("/game");
   }
 
-  if (checking) return <div className="screen active">Loading...</div>;
+  if (checking) return <div className="screen active" style={{padding:40}}>Loading...</div>;
 
   return (
     <div className="screen active" id="authScreen">
