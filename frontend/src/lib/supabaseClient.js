@@ -3,6 +3,49 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, GAME_CONFIG } from "./config";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// ============ AUTH ============
+export async function signUp(name, email, password) {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) return { error };
+
+  const user = data.user;
+  if (!user) return { error: "Sign up failed" };
+
+  const { error: profileErr } = await supabase.from("users").upsert({
+    id: user.id,
+    name,
+    email
+  });
+  if (profileErr) return { error: profileErr };
+
+  return { user: { ...user, name } };
+}
+
+export async function signIn(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error };
+
+  const { data: profile } = await supabase
+    .from("users").select("*").eq("id", data.user.id).maybeSingle();
+
+  return { user: { ...data.user, name: profile?.name || email.split("@")[0] } };
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function getCurrentUser() {
+  const { data } = await supabase.auth.getUser();
+  if (!data?.user) return null;
+
+  const { data: profile } = await supabase
+    .from("users").select("*").eq("id", data.user.id).maybeSingle();
+
+  return { ...data.user, name: profile?.name || data.user.email };
+}
+
+// ============ ROOMS ============
 export function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "HUNT-";
@@ -10,28 +53,11 @@ export function generateRoomCode() {
   return code;
 }
 
-export async function signInAnon(name, email) {
-  const { data, error } = await supabase.auth.signInAnonymously();
-  if (error) return { error };
-
-  await supabase.from("users").upsert({
-    id: data.user.id,
-    name,
-    email,
-    role: "host",
-    created_at: new Date().toISOString()
-  });
-  return { user: data.user };
-}
-
-export async function signOut() {
-  await supabase.auth.signOut();
-}
-
 export async function createRoom(hostName, hostEmail) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in first" };
+
   const code = generateRoomCode();
-  const { user, error: authError } = await signInAnon(hostName, hostEmail);
-  if (authError) return { error: authError };
 
   const { data, error } = await supabase
     .from("rooms")
@@ -39,8 +65,7 @@ export async function createRoom(hostName, hostEmail) {
       code,
       host_id: user.id,
       host_name: hostName,
-      status: "waiting",
-      created_at: new Date().toISOString()
+      status: "waiting"
     })
     .select()
     .single();
@@ -50,16 +75,12 @@ export async function createRoom(hostName, hostEmail) {
 }
 
 export async function joinRoom(roomCode, playerName, team, role) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in first" };
+
   const { data: room, error: roomError } = await supabase
-    .from("rooms")
-    .select("*")
-    .eq("code", roomCode)
-    .single();
-
+    .from("rooms").select("*").eq("code", roomCode.toUpperCase()).single();
   if (roomError || !room) return { error: "Room not found" };
-
-  const { user, error: authError } = await signInAnon(playerName, "");
-  if (authError) return { error: authError };
 
   const { data: player, error: playerError } = await supabase
     .from("players")
@@ -68,8 +89,7 @@ export async function joinRoom(roomCode, playerName, team, role) {
       user_id: user.id,
       name: playerName,
       team,
-      role,
-      joined_at: new Date().toISOString()
+      role
     })
     .select()
     .single();
@@ -93,7 +113,7 @@ export function subscribeToRoom(roomId, callbacks) {
     .subscribe();
 }
 
-// ---------- RANDOM ROLE ASSIGNMENT ----------
+// ============ RANDOM ROLE ============
 export function assignRandomRole(existingPlayers = []) {
   const used = existingPlayers.map((p) => p.role).filter(Boolean);
   const available = GAME_CONFIG.ROLES.filter((r) => !used.includes(r));
