@@ -12,25 +12,32 @@ export default function HostPanel() {
 
   if (!game.isHost) return null;
 
+  function toast(msg, type = "info") {
+    if (window.showToast) window.showToast(msg, type);
+    else alert(msg);
+  }
+
   async function handleAdd() {
-    if (!newClue.question.trim() || !newClue.answer.trim()) return alert("Question and answer required");
+    if (!newClue.question.trim() || !newClue.answer.trim()) return toast("Question and answer required", "error");
     setAdding(true);
     await addClue(newClue);
     setNewClue({ question: "", answer: "", hint: "" });
     setAdding(false);
+    toast("Clue added!", "success");
   }
 
   async function handleSave() {
-    if (!currentClue?.id) return alert("No clue selected to edit. Add a clue first.");
-    if (!edit.question.trim() || !edit.answer.trim()) return alert("Question and answer required");
+    if (!currentClue?.id) return toast("No clue selected to edit. Add a clue first.", "error");
+    if (!edit.question.trim() || !edit.answer.trim()) return toast("Question and answer required", "error");
     await saveClue(game.currentClueIndex, edit);
-    alert("Clue saved!");
+    toast("Clue saved!", "success");
   }
 
   async function handleDelete() {
     if (!currentClue?.id) return;
     if (!confirm("Delete this clue?")) return;
     await deleteClue(game.currentClueIndex);
+    toast("Clue deleted", "info");
   }
 
   async function handleEndGame() {

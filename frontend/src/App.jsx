@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import LobbyPage from "./pages/LobbyPage";
 import GamePage from "./pages/GamePage";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import ToastContainer from "./components/ToastContainer";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <ToastContainer />
       </BrowserRouter>
     </GameProvider>
   );

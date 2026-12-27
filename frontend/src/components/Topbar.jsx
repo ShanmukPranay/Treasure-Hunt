@@ -7,14 +7,13 @@ export default function Topbar() {
 
   function copyCode() {
     navigator.clipboard.writeText(game.roomCode || "");
-    alert("Room code copied!");
+    window.showToast?.("Room code copied!", "success");
   }
 
   async function handleLeave() {
-    if (confirm("Leave the game?")) {
-      await leave();
-      navigate("/");
-    }
+    if (!window.confirm("Leave the game?")) return;
+    await leave();
+    navigate("/");
   }
 
   return (

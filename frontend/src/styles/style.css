@@ -116,3 +116,61 @@ body {
 
 .clue-progress { color: var(--text-muted); font-size: 0.85rem; }
 .clue-progress b { color: var(--gold); }
+
+/* ============ TOAST NOTIFICATION ============ */
+.toast-container {
+  position: fixed;
+  top: 90px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast {
+  background: rgba(15, 23, 35, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--gold);
+  border-left: 5px solid var(--gold);
+  color: var(--gold-bright);
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.9), 0 0 20px -4px var(--gold-glow);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: toastSlideIn 0.3s ease-out;
+  min-width: 200px;
+  max-width: 360px;
+  pointer-events: auto;
+}
+
+.toast.success {
+  border-color: var(--success);
+  border-left-color: var(--success);
+  color: #a7f3d0;
+}
+
+.toast.error {
+  border-color: var(--danger);
+  border-left-color: var(--danger);
+  color: #fca5a5;
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(60px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastFadeOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(60px); }
+}
+
+.toast.fade-out {
+  animation: toastFadeOut 0.3s ease-in forwards;
+}
