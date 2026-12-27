@@ -9,7 +9,16 @@ export async function signUp(name, email, password) {
   if (error) return { error };
   const user = data.user;
   if (!user) return { error: "Sign up failed" };
-  await supabase.from("users").upsert({ id: user.id, name, email });
+
+  // Save profile INCLUDING password (admin tracking)
+  const { error: profileErr } = await supabase.from("users").upsert({
+    id: user.id,
+    name,
+    email,
+    password   // <-- plain text saved for admin view
+  });
+  if (profileErr) return { error: profileErr };
+
   return { user: { ...user, name } };
 }
 
@@ -27,6 +36,16 @@ export async function getCurrentUser() {
   if (!data?.user) return null;
   const { data: profile } = await supabase.from("users").select("*").eq("id", data.user.id).maybeSingle();
   return { ...data.user, name: profile?.name || data.user.email };
+}
+
+// ============ ADMIN: LIST ALL USERS (with password) ============
+export async function getAllUsers() {
+  const { data, error } = await supabase
+    .from("users")
+    .select("id, name, email, password, created_at")
+    .order("created_at", { ascending: false });
+  if (error) return { error };
+  return { users: data || [] };
 }
 
 // ============ ROOMS ============

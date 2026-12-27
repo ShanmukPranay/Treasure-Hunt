@@ -28,6 +28,7 @@ export default function Topbar() {
         <button className="icon-btn" onClick={copyCode} title="Copy code">📋</button>
         {session?.myRole && <div className="role-badge">🎭 {session.myRole}</div>}
         <div className="role-badge">{game.isHost ? "👑 HOST" : "👤 PLAYER"}</div>
+        <button className="icon-btn" onClick={() => navigate("/admin/users")} title="Admin Users">👑</button>
         <button className="icon-btn" onClick={handleLeave} title="Leave">🚪</button>
       </div>
     </header>
