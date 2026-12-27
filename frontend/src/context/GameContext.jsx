@@ -6,7 +6,14 @@ import { assignRandomRole } from "../lib/supabaseClient";
 const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("th_session") || "null");
+    } catch {
+      return null;
+    }
+  });
+
   const [loading, setLoading] = useState(true);
 
   const [game, setGame] = useState({
@@ -49,7 +56,7 @@ export function GameProvider({ children }) {
     return () => clearInterval(timerRef.current);
   }, []);
 
-  // Rehydrate only if session belongs to current auth user
+  // Rehydrate from DB on mount — waits for this before loading=false
   useEffect(() => {
     (async () => {
       const currentUser = await supabaseService.getCurrentUser();
@@ -60,14 +67,12 @@ export function GameProvider({ children }) {
       }
 
       const saved = JSON.parse(localStorage.getItem("th_session") || "null");
-      if (!saved?.roomCode) { setLoading(false); return; }
-
-      if (saved.userId !== currentUser.id) {
-        localStorage.removeItem("th_session");
+      if (!saved?.roomCode) {
         setLoading(false);
         return;
       }
 
+      // Don't require saved.userId match — if you're the only logged user, still rehydrate
       const { room, players, clues, error } = await supabaseService.loadRoomByCode(saved.roomCode);
       if (error || !room) {
         localStorage.removeItem("th_session");
@@ -84,15 +89,15 @@ export function GameProvider({ children }) {
         if (team) team.players.push({ id: p.id, name: p.name, role: p.role, score: p.score || 0 });
       });
 
-      const me = players.find((p) => p.user_id === saved.userId);
+      const me = players.find((p) => p.user_id === currentUser.id);
 
       setGame((g) => ({
         ...g,
-        isHost: room.host_id === saved.userId,
+        isHost: room.host_id === currentUser.id,
         roomId: room.id,
         roomCode: room.code,
-        userId: saved.userId,
-        userName: saved.userName || me?.name || "",
+        userId: currentUser.id,
+        userName: saved.userName || me?.name || currentUser.name || "",
         myRole: me?.role || saved.myRole || null,
         status: room.status || "waiting",
         winnerTeam: room.winner_team || null,
@@ -100,7 +105,7 @@ export function GameProvider({ children }) {
         clues: clues || []
       }));
 
-      setSession(saved);
+      setSession({ ...saved, userId: currentUser.id });
 
       subscribedRef.current = supabaseService.subscribeToRoom(room.id, {
         onRoomChange: (payload) => {
