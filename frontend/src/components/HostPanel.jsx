@@ -2,29 +2,38 @@ import { useState, useEffect } from "react";
 import { useGame } from "../context/GameContext";
 
 export default function HostPanel() {
-  const { game, saveClue, addClue, resetGame, endGame } = useGame();
+  const { game, saveClue, addClue, deleteClue, resetGame, endGame } = useGame();
   const currentClue = game.clues[game.currentClueIndex] || { question: "", answer: "", hint: "" };
-
   const [edit, setEdit] = useState(currentClue);
   const [newClue, setNewClue] = useState({ question: "", answer: "", hint: "" });
 
-  useEffect(() => {
-    setEdit(currentClue);
-  }, [game.currentClueIndex]);
+  useEffect(() => { setEdit(currentClue); }, [game.currentClueIndex, game.clues]);
 
   if (!game.isHost) return null;
 
-  function handleSave() {
+  async function handleSave() {
     if (!edit.question.trim() || !edit.answer.trim()) return alert("Question and answer required");
-    saveClue(game.currentClueIndex, edit);
+    await saveClue(game.currentClueIndex, edit);
     alert("Clue saved!");
   }
 
-  function handleAdd() {
+  async function handleAdd() {
     if (!newClue.question.trim() || !newClue.answer.trim()) return alert("Question and answer required");
-    addClue(newClue);
+    await addClue(newClue);
     setNewClue({ question: "", answer: "", hint: "" });
-    alert("Clue added!");
+  }
+
+  async function handleDelete() {
+    if (!confirm("Delete this clue?")) return;
+    await deleteClue(game.currentClueIndex);
+  }
+
+  async function handleEndGame() {
+    if (!confirm("End the game now and declare a winner?")) return;
+    const scores = game.scores || {};
+    const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+    const winner = sorted[0]?.[0] || game.teams[0].name;
+    await endGame(winner);
   }
 
   return (
@@ -42,11 +51,14 @@ export default function HostPanel() {
         <label className="field"><span>Hint</span>
           <input value={edit.hint || ""} onChange={(e) => setEdit({ ...edit, hint: e.target.value })} />
         </label>
-        <button className="btn btn-primary btn-sm" onClick={handleSave}>💾 Save Clue</button>
+        <div className="host-btn-row">
+          <button className="btn btn-primary btn-sm" onClick={handleSave}>💾 Save Clue</button>
+          <button className="btn btn-ghost btn-sm" onClick={handleDelete}>🗑 Delete</button>
+        </div>
       </div>
 
       <div className="host-section">
-        <h4>Add New Clue</h4>
+        <h4>Add New Clue (unlimited)</h4>
         <label className="field"><span>Question</span>
           <textarea value={newClue.question} onChange={(e) => setNewClue({ ...newClue, question: e.target.value })} />
         </label>
@@ -57,13 +69,14 @@ export default function HostPanel() {
           <input value={newClue.hint} onChange={(e) => setNewClue({ ...newClue, hint: e.target.value })} />
         </label>
         <button className="btn btn-primary btn-sm" onClick={handleAdd}>➕ Add Clue</button>
+        <p className="muted">Total clues: {game.clues.length}</p>
       </div>
 
       <div className="host-section">
         <h4>Game Controls</h4>
         <div className="host-btn-row">
           <button className="btn btn-ghost btn-sm" onClick={resetGame}>🔄 Reset</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => confirm("End game?") && endGame()}>🏁 End Game</button>
+          <button className="btn btn-primary btn-sm" onClick={handleEndGame}>🏁 End Game</button>
         </div>
       </div>
     </aside>

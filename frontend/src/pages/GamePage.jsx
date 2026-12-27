@@ -5,6 +5,7 @@ import Topbar from "../components/Topbar";
 import TeamsPanel from "../components/TeamsPanel";
 import CluePanel from "../components/CluePanel";
 import HostPanel from "../components/HostPanel";
+import WinnerOverlay from "../components/WinnerOverlay";
 
 export default function GamePage() {
   const [user, setUser] = useState(null);
@@ -14,10 +15,7 @@ export default function GamePage() {
   useEffect(() => {
     (async () => {
       const u = await supabaseService.getCurrentUser();
-      if (!u) {
-        navigate("/login");
-        return;
-      }
+      if (!u) { navigate("/login"); return; }
       setUser(u);
       setChecking(false);
     })();
@@ -34,6 +32,7 @@ export default function GamePage() {
         <CluePanel />
         <HostPanel />
       </div>
+      <WinnerOverlay />
     </div>
   );
 }
