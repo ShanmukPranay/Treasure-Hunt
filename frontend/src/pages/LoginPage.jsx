@@ -37,15 +37,15 @@ export default function LoginPage() {
 
         <label className="field">
           <span>Email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="" />
         </label>
         <label className="field">
           <span>Password</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="" />
         </label>
 
         <button className="btn btn-primary" onClick={handleLogin} disabled={loading}>
-          {loading ? "Signing in..." : "🔓 Sign In"}
+          {loading ? "Signing in..." : "Sign In"}
         </button>
 
         <p style={{ textAlign: "center", marginTop: 18, color: "var(--text-muted)", fontSize: "0.9rem" }}>

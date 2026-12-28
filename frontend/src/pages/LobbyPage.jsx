@@ -71,10 +71,9 @@ export default function LobbyPage() {
         {tab === "create" && (
           <div className="tab-panel active">
             <button className="btn btn-primary" onClick={handleCreate} disabled={loading}>
-              {loading ? "Creating..." : "🚀 Create Room"}
+              {loading ? "Creating..." : "Create Room"}
             </button>
             <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>
-              Your role is assigned randomly when you enter the game
             </p>
           </div>
         )}
@@ -98,7 +97,6 @@ export default function LobbyPage() {
               {loading ? "Joining..." : "🔗 Join Room"}
             </button>
             <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>
-              Your role is assigned randomly when you enter the game
             </p>
           </div>
         )}

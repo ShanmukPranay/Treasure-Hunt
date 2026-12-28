@@ -31,16 +31,16 @@ export default function RegisterPage() {
         <div className="brand">
           <span className="brand-icon">🏴‍☠️</span>
           <h1>CREATE <span>ACCOUNT</span></h1>
-          <p className="tagline">Join the crew</p>
+          <p className="tagline"></p>
         </div>
 
         <label className="field">
           <span>Your Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Captain Jack" />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="" />
         </label>
         <label className="field">
           <span>Email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="" />
         </label>
         <label className="field">
           <span>Password</span>
@@ -48,7 +48,7 @@ export default function RegisterPage() {
         </label>
 
         <button className="btn btn-primary" onClick={handleRegister} disabled={loading}>
-          {loading ? "Creating..." : "📝 Sign Up"}
+          {loading ? "Creating..." : " Sign Up"}
         </button>
 
         <p style={{ textAlign: "center", marginTop: 18, color: "var(--text-muted)", fontSize: "0.9rem" }}>

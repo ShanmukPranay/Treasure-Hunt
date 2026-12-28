@@ -8,22 +8,21 @@ export default function LandingPage() {
         <div className="brand">
           <span className="brand-icon">🏴‍☠️</span>
           <h1>TREASURE <span>HUNT</span></h1>
-          <p className="tagline">Multiplayer Clue Quest</p>
+          <p className="tagline"></p>
         </div>
 
         <p style={{ textAlign: "center", color: "var(--text-muted)", marginBottom: 24 }}>
-          Register to unlock the map. Only registered pirates can create or join a room.
         </p>
 
         <button className="btn btn-primary" onClick={() => navigate("/register")}>
-          📝 Create Account
+          Create Account
         </button>
         <button
           className="btn btn-ghost"
           style={{ width: "100%", marginTop: 12 }}
           onClick={() => navigate("/login")}
         >
-          🔓 Already have an account? Sign In
+          Already have an account? Sign In
         </button>
       </div>
     </div>
