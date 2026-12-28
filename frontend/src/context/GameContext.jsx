@@ -7,13 +7,9 @@ const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
   const [session, setSession] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("th_session") || "null");
-    } catch {
-      return null;
-    }
+    try { return JSON.parse(localStorage.getItem("th_session") || "null"); }
+    catch { return null; }
   });
-
   const [loading, setLoading] = useState(true);
 
   const [game, setGame] = useState({
@@ -48,15 +44,11 @@ export function GameProvider({ children }) {
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
-      setGame((g) => {
-        if (g.status === "finished") return g;
-        return { ...g, timerSeconds: g.timerSeconds + 1 };
-      });
+      setGame((g) => (g.status === "finished" ? g : { ...g, timerSeconds: g.timerSeconds + 1 }));
     }, 1000);
     return () => clearInterval(timerRef.current);
   }, []);
 
-  // Rehydrate from DB on mount — waits for this before loading=false
   useEffect(() => {
     (async () => {
       const currentUser = await supabaseService.getCurrentUser();
@@ -65,14 +57,9 @@ export function GameProvider({ children }) {
         setLoading(false);
         return;
       }
-
       const saved = JSON.parse(localStorage.getItem("th_session") || "null");
-      if (!saved?.roomCode) {
-        setLoading(false);
-        return;
-      }
+      if (!saved?.roomCode) { setLoading(false); return; }
 
-      // Don't require saved.userId match — if you're the only logged user, still rehydrate
       const { room, players, clues, error } = await supabaseService.loadRoomByCode(saved.roomCode);
       if (error || !room) {
         localStorage.removeItem("th_session");
@@ -128,17 +115,12 @@ export function GameProvider({ children }) {
     const { room, user, error } = await supabaseService.createRoom(hostName, hostEmail);
     if (error) return { error };
     const myRole = assignRandomRole([]);
-
     const { data: hostPlayer } = await supabaseService.joinRoom(room.code, hostName, "Red", myRole);
 
     setGame((g) => ({
       ...g,
-      isHost: true,
-      roomId: room.id,
-      roomCode: room.code,
-      userId: user.id,
-      userName: hostName,
-      myRole,
+      isHost: true, roomId: room.id, roomCode: room.code,
+      userId: user.id, userName: hostName, myRole,
       status: room.status || "waiting",
       teams: g.teams.map((t) =>
         t.name === "Red"
@@ -161,12 +143,8 @@ export function GameProvider({ children }) {
 
     setGame((g) => ({
       ...g,
-      isHost: false,
-      roomId: room.id,
-      roomCode: room.code,
-      userId: user.id,
-      userName: name,
-      myRole: assignedRole,
+      isHost: false, roomId: room.id, roomCode: room.code,
+      userId: user.id, userName: name, myRole: assignedRole,
       status: room.status || "waiting",
       teams: g.teams.map((t) =>
         t.name === team
@@ -206,6 +184,18 @@ export function GameProvider({ children }) {
       return { ...g, clues: newClues, currentClueIndex: newIndex };
     });
     return { clue: saved };
+  }
+
+  async function addAutoClues() {
+    if (!game.isHost || !game.roomId) return { error: "Host only" };
+    const { clues: added, error } = await supabaseService.seedAutoClues(game.roomId, game.clues.length);
+    if (error) return { error };
+    setGame((g) => ({
+      ...g,
+      clues: [...g.clues, ...added],
+      currentClueIndex: g.clues.length === 0 ? 0 : g.currentClueIndex
+    }));
+    return { clues: added };
   }
 
   async function saveClue(index, clue) {
@@ -289,13 +279,9 @@ export function GameProvider({ children }) {
     await supabaseService.resetRoomStatus(game.roomId);
     setGame((g) => ({
       ...g,
-      currentClueIndex: 0,
-      activeTeamIndex: 0,
-      hintUsed: false,
-      timerSeconds: 0,
-      status: "playing",
-      winnerTeam: null,
-      scores: {}
+      currentClueIndex: 0, activeTeamIndex: 0,
+      hintUsed: false, timerSeconds: 0,
+      status: "playing", winnerTeam: null, scores: {}
     }));
   }
 
@@ -311,7 +297,7 @@ export function GameProvider({ children }) {
       session, game, loading,
       hostRoom, joinExistingRoom, leave,
       submitAnswer, advanceClue, useHint, addTeam,
-      saveClue, addClue, deleteClue,
+      saveClue, addClue, addAutoClues, deleteClue,
       resetGame, endGame
     }}>
       {children}

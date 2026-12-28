@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useGame } from "../context/GameContext";
 import * as supabaseService from "../lib/supabaseClient";
 
+const ADMIN_EMAIL = "shanmukharaveeti77@gmail.com";
+
 export default function LobbyPage() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -23,7 +25,6 @@ export default function LobbyPage() {
     })();
   }, [navigate]);
 
-  // Only redirect to /game if THIS user has an active room session
   useEffect(() => {
     if (checking) return;
     if (session?.roomCode && session?.userId === user?.id && game.roomId) {
@@ -48,7 +49,9 @@ export default function LobbyPage() {
     navigate("/game");
   }
 
-  if (checking) return <div className="screen active" style={{padding:40}}>Loading...</div>;
+  if (checking) return <div className="screen active" style={{ padding: 40 }}>Loading...</div>;
+
+  const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   return (
     <div className="screen active" id="authScreen">
@@ -71,9 +74,10 @@ export default function LobbyPage() {
         {tab === "create" && (
           <div className="tab-panel active">
             <button className="btn btn-primary" onClick={handleCreate} disabled={loading}>
-              {loading ? "Creating..." : "Create Room"}
+              {loading ? "Creating..." : "🚀 Create Room"}
             </button>
             <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>
+              Your role is assigned randomly when you enter the game
             </p>
           </div>
         )}
@@ -97,8 +101,20 @@ export default function LobbyPage() {
               {loading ? "Joining..." : "🔗 Join Room"}
             </button>
             <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>
+              Your role is assigned randomly when you enter the game
             </p>
           </div>
+        )}
+
+        {/* ADMIN-ONLY button on lobby */}
+        {isAdmin && (
+          <button
+            className="btn btn-ghost"
+            style={{ width: "100%", marginTop: 16 }}
+            onClick={() => navigate("/admin/users")}
+          >
+            👑 View Registered Users (Admin)
+          </button>
         )}
       </div>
     </div>

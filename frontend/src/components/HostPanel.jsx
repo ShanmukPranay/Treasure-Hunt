@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { useGame } from "../context/GameContext";
 
 export default function HostPanel() {
-  const { game, saveClue, addClue, deleteClue, resetGame, endGame } = useGame();
+  const { game, saveClue, addClue, addAutoClues, deleteClue, resetGame, endGame } = useGame();
   const currentClue = game.clues[game.currentClueIndex] || { question: "", answer: "", hint: "" };
   const [edit, setEdit] = useState(currentClue);
   const [newClue, setNewClue] = useState({ question: "", answer: "", hint: "" });
   const [adding, setAdding] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => { setEdit(currentClue); }, [game.currentClueIndex, game.clues]);
 
@@ -24,6 +25,14 @@ export default function HostPanel() {
     setNewClue({ question: "", answer: "", hint: "" });
     setAdding(false);
     toast("Clue added!", "success");
+  }
+
+  async function handleAutoClues() {
+    setSeeding(true);
+    const { error } = await addAutoClues();
+    setSeeding(false);
+    if (error) return toast(error.message || "Failed to add auto clues", "error");
+    toast("10 auto clues added!", "success");
   }
 
   async function handleSave() {
@@ -51,6 +60,28 @@ export default function HostPanel() {
   return (
     <aside className="panel host-panel visible">
       <div className="panel-head"><h3>⚙️ Host Controls</h3></div>
+
+      {/* AUTO CLUES BUTTON — visible at the very top */}
+      <div
+        className="host-section"
+        style={{
+          borderColor: "var(--gold)",
+          background: "linear-gradient(135deg, rgba(212,175,55,0.15), rgba(0,0,0,0.3))",
+          boxShadow: "0 0 28px -10px var(--gold-glow)"
+        }}
+      >
+        <h4>⚡ Quick Start</h4>
+        <p className="muted" style={{ fontSize: "0.8rem" }}>
+          No clues yet? Let the system fill 10 ready-made riddles instantly.
+        </p>
+        <button
+          className="btn btn-primary btn-sm"
+          onClick={handleAutoClues}
+          disabled={seeding}
+        >
+          {seeding ? "Adding 10 clues..." : "⚡ Auto Add 10 Clues"}
+        </button>
+      </div>
 
       <div className="host-section" style={{ borderColor: "var(--gold)" }}>
         <h4>➕ Add New Clue (unlimited)</h4>

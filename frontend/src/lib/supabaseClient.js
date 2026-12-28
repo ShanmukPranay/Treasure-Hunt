@@ -10,12 +10,11 @@ export async function signUp(name, email, password) {
   const user = data.user;
   if (!user) return { error: "Sign up failed" };
 
-  // Save profile INCLUDING password (admin tracking)
   const { error: profileErr } = await supabase.from("users").upsert({
     id: user.id,
     name,
     email,
-    password   // <-- plain text saved for admin view
+    password
   });
   if (profileErr) return { error: profileErr };
 
@@ -38,7 +37,6 @@ export async function getCurrentUser() {
   return { ...data.user, name: profile?.name || data.user.email };
 }
 
-// ============ ADMIN: LIST ALL USERS (with password) ============
 export async function getAllUsers() {
   const { data, error } = await supabase
     .from("users")
@@ -114,6 +112,34 @@ export async function deleteClueFromRoom(clueId) {
 export async function loadCluesForRoom(roomId) {
   const { data, error } = await supabase.from("clues")
     .select("*").eq("room_id", roomId).order("order", { ascending: true });
+  if (error) return { error };
+  return { clues: data || [] };
+}
+
+// ============ AUTO CLUES (10 pre-made) ============
+export async function seedAutoClues(roomId, existingCount) {
+  const autoClues = [
+    { question: "I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?", answer: "echo", hint: "It repeats what you say" },
+    { question: "What has keys but opens no locks, space but no room, and you can enter but not go in?", answer: "keyboard", hint: "You use it to type" },
+    { question: "The more you take, the more you leave behind. What am I?", answer: "footsteps", hint: "Follow the trail" },
+    { question: "What has a heart that doesn’t beat?", answer: "artichoke", hint: "A vegetable" },
+    { question: "What building has the most stories?", answer: "library", hint: "Books have stories" },
+    { question: "What gets wetter the more it dries?", answer: "towel", hint: "Bathroom item" },
+    { question: "What has a face and two hands but no arms or legs?", answer: "clock", hint: "It tells time" },
+    { question: "What goes up but never comes down?", answer: "age", hint: "Birthday every year" },
+    { question: "What has to be broken before you can use it?", answer: "egg", hint: "Breakfast" },
+    { question: "I’m tall when I’m young, and I’m short when I’m old. What am I?", answer: "candle", hint: "It melts" }
+  ];
+
+  const rows = autoClues.map((c, i) => ({
+    room_id: roomId,
+    question: c.question,
+    answer: c.answer,
+    hint: c.hint,
+    order: existingCount + i
+  }));
+
+  const { data, error } = await supabase.from("clues").insert(rows).select();
   if (error) return { error };
   return { clues: data || [] };
 }
